@@ -6,7 +6,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from app.database import Base, engine
-from app import models
+# Imported for its side effect: registers SymptomLog on Base.metadata so create_all builds the table.
+from app import models  # noqa: F401
 from app.routes import router
 
 BASE_DIR = Path(__file__).resolve().parent.parent

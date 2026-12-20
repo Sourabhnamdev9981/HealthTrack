@@ -12,7 +12,12 @@ DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
 
-SessionLocal = sessionmaker(bind=engine, autoflush=False)
+def make_session_factory(bind):
+    # expire_on_commit=False: the saved row is returned as-is, with no reload after commit.
+    return sessionmaker(bind=bind, autoflush=False, expire_on_commit=False)
+
+
+SessionLocal = make_session_factory(engine)
 
 
 class Base(DeclarativeBase):

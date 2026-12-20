@@ -2,23 +2,30 @@ import pytest
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.database import Base, get_db, make_session_factory
 from app.main import app
 
 
 @pytest.fixture
-def client():
-
+def engine():
     test_engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
 
-    TestingSessionLocal = sessionmaker(bind=test_engine, autoflush=False)
-
     Base.metadata.create_all(bind=test_engine)
+
+    yield test_engine
+
+    Base.metadata.drop_all(bind=test_engine)
+    test_engine.dispose()
+
+
+@pytest.fixture
+def client(engine):
+
+    TestingSessionLocal = make_session_factory(engine)
 
     def override_get_db():
         db = TestingSessionLocal()
@@ -40,5 +47,3 @@ def client():
 
     finally:
         app.dependency_overrides.pop(get_db, None)
-        Base.metadata.drop_all(bind=test_engine)
-        test_engine.dispose()

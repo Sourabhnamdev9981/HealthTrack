@@ -12,8 +12,6 @@ def create_symptom(db: Session, symptom: SymptomCreate) -> SymptomLog:
 
     try:
         db.add(new_symptom)
-        db.flush()
-        db.refresh(new_symptom)
         db.commit()
 
     except SQLAlchemyError:
