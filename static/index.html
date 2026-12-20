@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -7,134 +7,283 @@
 
     <title>HealthTrack - Patient Symptom Tracker</title>
 
+    <!-- Apply the saved theme before first paint to avoid a flash of the wrong theme -->
+    <script>
+        try {
+            if (localStorage.getItem("healthtrack-theme") === "dark") {
+                document.documentElement.dataset.theme = "dark";
+            }
+        } catch (e) { /* storage unavailable: stay on the light theme */ }
+    </script>
+
     <link rel="stylesheet" href="/static/styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
+    <!-- Chart.js 4.4.9 (MIT), vendored so the chart works offline: see static/vendor/ -->
+    <script src="/static/vendor/chart.umd.js" defer></script>
     <script src="/static/app.js" defer></script>
 </head>
 
 <body>
 
-    <header>
-        <h1>HealthTrack</h1>
-        <p>Patient Symptom Tracker</p>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <!-- Logo: heart with a pulse line. Colours come from theme variables. -->
+                <svg class="brand-mark" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+                    <rect width="32" height="32" rx="9" class="logo-bg"/>
+                    <path class="logo-heart" d="M16 25.5 7.4 17.1a5.3 5.3 0 0 1 0-7.5 5.3 5.3 0 0 1 7.5 0l1.1 1.1 1.1-1.1a5.3 5.3 0 0 1 7.5 0 5.3 5.3 0 0 1 0 7.5z"/>
+                    <polyline class="logo-pulse" points="9 16 13 16 15 12.5 17.5 19.5 19.5 16 23 16"/>
+                </svg>
+                <div>
+                    <span class="brand-name">HealthTrack</span>
+                    <span class="brand-sub">Patient Symptom Tracker</span>
+                </div>
+            </div>
+
+            <nav class="nav-actions" aria-label="Project links and settings">
+                <a class="nav-link" href="https://github.com/Sourabhnamdev9981/HealthTrack" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                    <span>GitHub</span>
+                    <span class="sr-only">(opens in a new tab)</span>
+                </a>
+
+                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to dark theme" title="Toggle theme">
+                    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                </button>
+            </nav>
+        </div>
     </header>
 
-    <main>
+    <main class="container">
 
-        <section class="card">
-            <h2>Patient Details</h2>
+        <!-- Patient selection -->
+        <section class="card patient-card" aria-labelledby="patient-heading">
+            <div class="card-head">
+                <div>
+                    <h1 id="patient-heading">Patient</h1>
+                    <p class="muted">Enter a patient ID to view their history or log a new symptom.</p>
+                </div>
+            </div>
 
-            <label for="patient-id">Patient ID</label>
-
-            <div class="patient-controls">
+            <form id="patient-form" class="patient-controls" novalidate>
+                <label class="sr-only" for="patient-id">Patient ID</label>
                 <input
                     type="text"
                     id="patient-id"
-                    placeholder="Enter patient ID"
+                    placeholder="Patient ID, e.g. P-1001"
                     maxlength="100"
+                    autocomplete="off"
                     required
                 >
 
-                <button type="button" id="load-history">
-                    Load History
+                <button type="submit" id="load-history" class="btn btn-secondary">
+                    Load history
                 </button>
-            </div>
+            </form>
         </section>
 
-        <section class="card">
-            <h2>Log a Symptom</h2>
+        <!-- Overview: calculated from the loaded records only -->
+        <section class="overview" aria-labelledby="overview-heading">
+            <div class="section-head">
+                <h2 id="overview-heading">Overview <span id="overview-patient" class="muted"></span></h2>
+                <p class="hint">Summary of self-reported entries. Not a clinical assessment.</p>
+            </div>
 
-            <form id="symptom-form">
+            <dl class="stats">
+                <div class="card stat">
+                    <dt>
+                        <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></span>
+                        Total symptom logs
+                    </dt>
+                    <dd id="stat-total">—</dd>
+                    <dd id="stat-total-sub" class="stat-sub"></dd>
+                </div>
+                <div class="card stat">
+                    <dt>
+                        <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="11" width="3.5" height="6" rx="1"/><rect x="10.25" y="6" width="3.5" height="11" rx="1"/><rect x="15.5" y="13" width="3.5" height="4" rx="1"/></svg></span>
+                        Average severity
+                    </dt>
+                    <dd id="stat-average">—</dd>
+                    <dd id="stat-average-sub" class="stat-sub"></dd>
+                </div>
+                <div class="card stat">
+                    <dt>
+                        <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
+                        Highest recorded severity
+                    </dt>
+                    <dd id="stat-highest">—</dd>
+                    <dd id="stat-highest-sub" class="stat-sub"></dd>
+                </div>
+                <div class="card stat">
+                    <dt>
+                        <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                        Latest severity
+                    </dt>
+                    <dd id="stat-latest">—</dd>
+                    <dd id="stat-latest-sub" class="stat-sub"></dd>
+                </div>
+            </dl>
+        </section>
 
-                <label for="symptom-description">
-                    Symptom Description
-                </label>
+        <div class="layout">
 
-                <textarea
-                    id="symptom-description"
-                    placeholder="Describe your symptoms..."
-                    maxlength="1000"
-                    required
-                ></textarea>
-
-                <label for="severity">
-                    Severity:
-                    <output id="severity-value">5</output>/10
-                </label>
-
-                <input
-                    type="range"
-                    id="severity"
-                    min="1"
-                    max="10"
-                    step="1"
-                    value="5"
-                >
-
-                <div class="severity-labels">
-                    <span>Mild</span>
-                    <span>Severe</span>
+            <!-- Symptom entry -->
+            <section class="card" aria-labelledby="log-heading">
+                <div class="card-head">
+                    <h2 id="log-heading">Log a symptom</h2>
                 </div>
 
-                <label for="timestamp">
-                    Symptom Date and Time (Optional)
-                </label>
+                <form id="symptom-form">
 
-                <input
-                    type="datetime-local"
-                    id="timestamp"
-                >
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="symptom-description">Symptom description</label>
+                            <span id="description-count" class="hint">0 / 1000</span>
+                        </div>
 
-                <small>
-                    Leave empty to use the current time.
-                </small>
+                        <textarea
+                            id="symptom-description"
+                            placeholder="e.g. Headache behind the eyes, worse in the afternoon"
+                            maxlength="1000"
+                            rows="4"
+                            required
+                        ></textarea>
+                    </div>
 
-                <button type="submit" id="submit-button">
-                    Save Symptom
-                </button>
+                    <fieldset class="field severity-field">
+                        <legend class="field-label-row">
+                            <span>Severity <span class="hint">(1 = mild, 10 = severe)</span></span>
+                            <output id="severity-value" class="severity-readout" data-band="moderate">5 · Moderate</output>
+                        </legend>
 
-            </form>
+                        <div class="severity-scale">
+                            <label class="sev" data-band="mild"><input type="radio" name="severity" value="1"><span>1</span></label>
+                            <label class="sev" data-band="mild"><input type="radio" name="severity" value="2"><span>2</span></label>
+                            <label class="sev" data-band="mild"><input type="radio" name="severity" value="3"><span>3</span></label>
+                            <label class="sev" data-band="moderate"><input type="radio" name="severity" value="4"><span>4</span></label>
+                            <label class="sev" data-band="moderate"><input type="radio" name="severity" value="5" checked><span>5</span></label>
+                            <label class="sev" data-band="moderate"><input type="radio" name="severity" value="6"><span>6</span></label>
+                            <label class="sev" data-band="severe"><input type="radio" name="severity" value="7"><span>7</span></label>
+                            <label class="sev" data-band="severe"><input type="radio" name="severity" value="8"><span>8</span></label>
+                            <label class="sev" data-band="severe"><input type="radio" name="severity" value="9"><span>9</span></label>
+                            <label class="sev" data-band="severe"><input type="radio" name="severity" value="10"><span>10</span></label>
+                        </div>
 
-            <p id="message" role="status" aria-live="polite"></p>
-        </section>
+                        <div class="severity-labels" aria-hidden="true">
+                            <span>Mild</span>
+                            <span>Moderate</span>
+                            <span>Severe</span>
+                        </div>
+                    </fieldset>
 
-        <section class="card">
-            <h2>Severity Trend</h2>
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="timestamp">When did it occur? <span class="hint">(optional)</span></label>
+                            <button type="button" id="timestamp-clear" class="link-btn" hidden>Use time of saving</button>
+                        </div>
 
-            <canvas id="severity-chart"></canvas>
+                        <input type="datetime-local" id="timestamp">
 
-            <p id="chart-empty">
-                Load patient history to view severity trends.
-            </p>
-        </section>
+                        <span id="timestamp-hint" class="hint"></span>
+                    </div>
 
-        <section class="card">
-            <h2>Symptom History</h2>
+                    <button type="submit" id="submit-button" class="btn btn-primary btn-block">
+                        Save symptom
+                    </button>
+                </form>
+            </section>
 
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Symptom Description</th>
-                            <th>Severity</th>
-                            <th>Date and Time</th>
-                        </tr>
-                    </thead>
+            <div class="stack">
 
-                    <tbody id="symptom-history"></tbody>
-                </table>
+                <!-- Trend chart -->
+                <section class="card" aria-labelledby="chart-heading">
+                    <div class="card-head">
+                        <div>
+                            <h2 id="chart-heading">Severity trend</h2>
+                            <p class="muted">Self-reported severity over time, for the entries shown in the history below. For tracking only, not a clinical assessment.</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="severity-chart" hidden role="img" aria-label="Line chart of reported severity over time"></canvas>
+
+                        <p id="chart-empty" class="empty">
+                            Load a patient's history to see the severity trend.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- History table -->
+                <section class="card" aria-labelledby="history-heading">
+                    <div class="card-head">
+                        <h2 id="history-heading">Symptom history</h2>
+                        <span id="history-count" class="count" hidden></span>
+                    </div>
+
+                    <fieldset id="filters" class="toolbar" disabled>
+                        <legend class="sr-only">Filter and export symptom history</legend>
+
+                        <div class="tool-field grow">
+                            <label class="sr-only" for="filter-search">Search symptom descriptions</label>
+                            <input type="search" id="filter-search" placeholder="Search symptoms" autocomplete="off">
+                        </div>
+
+                        <div class="tool-field">
+                            <label for="filter-from">From</label>
+                            <input type="date" id="filter-from">
+                        </div>
+
+                        <div class="tool-field">
+                            <label for="filter-to">To</label>
+                            <input type="date" id="filter-to">
+                        </div>
+
+                        <button type="button" id="export-csv" class="btn btn-secondary" title="Download the entries shown below as a CSV file">
+                            Export CSV
+                        </button>
+                    </fieldset>
+
+                    <div class="filter-status">
+                        <p id="filter-hint" class="hint"></p>
+                        <button type="button" id="filter-clear" class="link-btn" hidden>Clear filters</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date and time</th>
+                                    <th scope="col">Symptom</th>
+                                    <th scope="col">Severity</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="symptom-history"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="empty-state" class="empty">
+                        Load a patient's history to view records.
+                    </p>
+                </section>
+
             </div>
-
-            <p id="empty-state">
-                Load a patient's history to view records.
-            </p>
-        </section>
+        </div>
 
     </main>
 
-    <footer>
-        HealthTrack | Patient Symptom Tracker
+    <footer class="footer">
+        <div class="container footer-inner">
+            <span>Records are self-reported and are not a medical diagnosis.</span>
+            <span>Developed by Sourabh Namdev</span>
+        </div>
     </footer>
+
+    <!-- Toast notifications: status for success/info, alert for errors -->
+    <div class="toasts">
+        <div id="toast-status" role="status"></div>
+        <div id="toast-alert" role="alert"></div>
+    </div>
 
 </body>
 
