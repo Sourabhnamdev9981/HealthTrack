@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HealthTrack - Patient Symptom Tracker</title>
+
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script>
+    <script src="/static/app.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>HealthTrack</h1>
+        <p>Patient Symptom Tracker</p>
+    </header>
+
+    <main>
+
+        <section class="card">
+            <h2>Patient Details</h2>
+
+            <label for="patient-id">Patient ID</label>
+
+            <div class="patient-controls">
+                <input
+                    type="text"
+                    id="patient-id"
+                    placeholder="Enter patient ID"
+                    maxlength="100"
+                    required
+                >
+
+                <button type="button" id="load-history">
+                    Load History
+                </button>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Log a Symptom</h2>
+
+            <form id="symptom-form">
+
+                <label for="symptom-description">
+                    Symptom Description
+                </label>
+
+                <textarea
+                    id="symptom-description"
+                    placeholder="Describe your symptoms..."
+                    maxlength="1000"
+                    required
+                ></textarea>
+
+                <label for="severity">
+                    Severity:
+                    <output id="severity-value">5</output>/10
+                </label>
+
+                <input
+                    type="range"
+                    id="severity"
+                    min="1"
+                    max="10"
+                    step="1"
+                    value="5"
+                >
+
+                <div class="severity-labels">
+                    <span>Mild</span>
+                    <span>Severe</span>
+                </div>
+
+                <label for="timestamp">
+                    Symptom Date and Time (Optional)
+                </label>
+
+                <input
+                    type="datetime-local"
+                    id="timestamp"
+                >
+
+                <small>
+                    Leave empty to use the current time.
+                </small>
+
+                <button type="submit" id="submit-button">
+                    Save Symptom
+                </button>
+
+            </form>
+
+            <p id="message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card">
+            <h2>Severity Trend</h2>
+
+            <canvas id="severity-chart"></canvas>
+
+            <p id="chart-empty">
+                Load patient history to view severity trends.
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Symptom History</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Symptom Description</th>
+                            <th>Severity</th>
+                            <th>Date and Time</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="symptom-history"></tbody>
+                </table>
+            </div>
+
+            <p id="empty-state">
+                Load a patient's history to view records.
+            </p>
+        </section>
+
+    </main>
+
+    <footer>
+        HealthTrack | Patient Symptom Tracker
+    </footer>
+
+</body>
+
+</html>
