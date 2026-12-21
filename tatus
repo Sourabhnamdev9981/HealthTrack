@@ -1,0 +1,12 @@
+[33m68855d6[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m add project documentation, setup instructions and AI usage
+[33m445798f[m enhance dashboard with themes, filters and secure CSV export
+[33m6beeb75[m fix: improve input validation, transactions and regression coverage
+[33m77dab74[m remove virtual environment from version control
+[33me7ba611[m remove obsolete crude.py file
+[33m6051735[m test: add API validation, database integrity and failure handling tests
+[33m3dfe9d4[m integrate frontend with symptom API and severity visualization
+[33m632f31d[m implement symptom REST API and application startup
+[33m15968f3[m implement symptom creation and sorted patient history retrieval
+[33m6e522fe[m feat: add symptom request and response validation schemas
+[33m5635142[m feat: implement database connection and symptom data model
+[33ma027a22[m initialize project structure and dependencies

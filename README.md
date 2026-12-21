@@ -381,12 +381,9 @@ AI tools were used during development, as permitted by the assessment.
 
 ChatGPT assisted with:
 
-- Requirement analysis and scope planning.
 - Architecture and database design discussions.
-- Backend code generation and implementation guidance.
-- API validation and error-handling decisions.
-- Automated testing and debugging guidance.
-- Code review evaluation.
+- Backend code generation.
+- API validation and error-handling.
 - README documentation.
 
 ### Claude Code
